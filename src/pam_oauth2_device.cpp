@@ -171,9 +171,12 @@ std::string DeviceAuthResponse::get_prompt(const int qr_ecc = 0)
     if(expires_at.has_value())
     {
         std::time_t ex_at = std::chrono::system_clock::to_time_t(expires_at.value());
+        std::time_t now = std::chrono::system_clock::to_time_t((std::chrono::system_clock::now()));
         prompt << "  You have until "
-               << std::put_time(std::localtime(&ex_at), "%F $T")
+               << std::put_time(std::localtime(&ex_at), "%F %T")
                << " to finish authenticating\n";
+        // In case the server is in a different time zone
+        prompt << "(Server time is " <<  std::put_time(std::localtime((&now)), "%F %T") << ")\n";
     }
     return prompt.str();
 }
