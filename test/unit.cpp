@@ -52,9 +52,7 @@ void make_authorization_request(Config const &,
                                 DeviceAuthResponse *response);
 
 std::string poll_for_token(Config const &config,
-                           pam_oauth2_log& logger,
-                           std::string const& device_code, std::chrono::seconds interval, std::chrono::time_point<std::chrono::system_clock>
-                           timeout);
+                           pam_oauth2_log& logger, DeviceAuthResponse const& device_auith_response);
 
 Userinfo get_userinfo(Config const &config,
                       pam_oauth2_log &logger,

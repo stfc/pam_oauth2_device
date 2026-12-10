@@ -151,7 +151,7 @@ std::string DeviceAuthResponse::get_prompt(const int qr_ecc = 0)
 {
     bool complete_url = !verification_uri_complete.empty();
     std::ostringstream prompt;
-    prompt << "Visit the folowing URL to Authenticate\n-----------------\n"
+    prompt << "Visit the following URL to Authenticate\n-----------------\n"
            << (complete_url ? verification_uri_complete : verification_uri)
            << "\n-----------------\n";
     if (!complete_url)
@@ -162,14 +162,19 @@ std::string DeviceAuthResponse::get_prompt(const int qr_ecc = 0)
 
     if (qr_ecc >= 0) {
         prompt << "Or scan the QR code to authenticate with a mobile device"
-               << std::endl
-               << std::endl
+               << "\n"
+               << "\n"
                << getQr((complete_url ? verification_uri_complete : verification_uri).c_str(), qr_ecc)
-               << std::endl;
+               << "\n";
     }
-    prompt << "Hit enter when you have authenticated.  You have until "
-           << std::put_time(std::localtime(expires_at))
-           << " to finish authenticating\n";
+    prompt << "Hit enter when you have authenticated.";
+    if(expires_at.has_value())
+    {
+        std::time_t ex_at = std::chrono::system_clock::to_time_t(expires_at.value());
+        prompt << "  You have until "
+               << std::put_time(std::localtime(&ex_at), "%F $T")
+               << " to finish authenticating\n";
+    }
     return prompt.str();
 }
 
@@ -195,16 +200,23 @@ make_authorization_request(const Config &config,
         response.user_code = data.at("user_code");
         response.device_code = data.at("device_code");
         response.verification_uri = data.at("verification_uri");
-        response.expires_at = data.at("expires_in");
+        if(data.find("expires_in") != data.end())
+        {
+            int seconds = data.at("expires_in");
+            response.expires_at = std::chrono::system_clock::now() \
+                + std::chrono::seconds(std::max(seconds, rfc8628_minimum_interval));
+        }
+        else
+        {
+            response.expires_at = std::nullopt;
+        }
+
+        response.interval = rfc8628_minimum_interval_chrono;
 	if (data.find("interval") != data.end())
         {
 		int interval = data.at("interval");
 		if(interval >= rfc8628_minimum_interval)
 		    response.interval = std::chrono::seconds(interval);
-	        else
-	            response.interval = rfc8628_minimum_interval_chrono;
-        } else {
-            response.interval = rfc8628_minimum_interval_chrono;
 	}
         if (data.find("verification_uri_complete") != data.end())
         {
@@ -220,10 +232,7 @@ make_authorization_request(const Config &config,
 
 std::string
 poll_for_token(Config const &config,
-               pam_oauth2_log& logger,
-               std::string const& device_code,
-               std::chrono::seconds interval,
-               std::chrono::time_point<std::chrono::system_clock> timeout)
+               pam_oauth2_log& logger, DeviceAuthResponse const &device_auth_response)
 {
     json data;
     std::string token;
@@ -232,7 +241,11 @@ poll_for_token(Config const &config,
 
     pam_oauth2_curl::params params;
     curl.add_params(params, "grant_type", "urn:ietf:params:oauth:grant-type:device_code");
-    curl.add_params(params, "device_code", device_code);
+    curl.add_params(params, "device_code", device_auth_response.device_code);
+
+    std::chrono::seconds interval = device_auth_response.interval;
+    std::chrono::time_point<std::chrono::system_clock> timeout = \
+        device_auth_response.expires_at.has_value() ? device_auth_response.expires_at.value() : std::chrono::system_clock::now()+std::chrono::seconds(600);
 
     while (timeout > std::chrono::system_clock::now())
     {
@@ -336,9 +349,9 @@ void show_prompt(pam_handle_t *pamh,
     msg.msg_style = PAM_PROMPT_ECHO_OFF;
     msg.msg = prompt.c_str();
     msgp = &msg;
-    response = NULL;
+    response = nullptr;
     pam_err = (*conv->conv)(1, &msgp, &resp, conv->appdata_ptr);
-    if (resp != NULL)
+    if (resp != nullptr)
     {
         if (pam_err == PAM_SUCCESS)
         {
@@ -351,7 +364,10 @@ void show_prompt(pam_handle_t *pamh,
         free(resp);
     }
     if (response)
+    {
         free(response);
+        response = nullptr;
+    }
 }
 
 bool is_authorized(Config const &config,
@@ -532,11 +548,7 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc, cons
 	        config,
 	        logger);
         show_prompt(pamh, config.qr_error_correction_level, &device_auth_response);
-        poll_for_token(config, logger,
-                       device_auth_response.device_code, TODO, TODO);
-		       config.client_id, config.client_secret,
-                       config.token_endpoint,
-                       device_auth_response.device_code, token, device_auth_response.expires_at, device_auth_response.interval);
+        poll_for_token(config, logger, device_auth_response);
         Userinfo ui{get_userinfo(config, logger, token)};
 	if (is_authorized(config, logger, username_local, ui)) {
 	    logger.log(pam_oauth2_log::log_level_t::INFO, "%s is authorised", username_local);

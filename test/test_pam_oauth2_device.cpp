@@ -34,7 +34,8 @@ TEST(PamTest, Token)
     Config config;
     pam_oauth2_log logger(nullptr, pam_oauth2_log::log_level_t::DEBUG);
     std::string token;
-    poll_for_token(config, logger, DEVICE_CODE, TODO, TODO);
+    DeviceAuthResponse response = make_authorization_request(config, logger);
+    poll_for_token(config, logger, response);
     EXPECT_EQ(token, ACCESS_TOKEN);
 }
 

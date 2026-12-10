@@ -1,6 +1,7 @@
 #ifndef PAM_OAUTH2_DEVICE_HPP
 #define PAM_OAUTH2_DEVICE_HPP
 
+#include <optional>
 #include <string>
 #include "include/pam_oauth2_log.hpp"
 #include "include/config.hpp"
@@ -52,8 +53,8 @@ public:
         verification_uri,
         verification_uri_complete,
         device_code;
-    std::chrono::seconds interval;  //!< Server-specified duration between polling for response
-	std::chrono::time_point<std::chrono::system_clock> expires_at; //!< Time to give up
+        std::chrono::seconds interval;  //!< Server-specified duration between polling for response
+	std::optional<std::chrono::time_point<std::chrono::system_clock>> expires_at; //!< Time to give up if known
 
     /*! \brief Generate a prompt for the user to authenticate.
      * The prompt is based on the current values in the structure.
@@ -79,16 +80,13 @@ DeviceAuthResponse make_authorization_request(Config const &config,
  *
  * \param config The ubiquitous config structure
  * \param logger A reference to a logger
- * \param device_code The device code obtained from a successful DeviceAuthResponse
- * \param interval A chrono duration for the interval between polling
- * \param timeout An absolute time to give up (deliberately a different type from the interval)
+ * \param device_auith_response
+ * \param device_auith_response
  * \return the token
  */
 
 std::string poll_for_token(Config const &config,
-                           pam_oauth2_log& logger,
-                           std::string const& device_code, std::chrono::seconds interval, std::chrono::time_point<std::chrono::system_clock>
-                           timeout);
+                           pam_oauth2_log& logger, DeviceAuthResponse const& device_auith_response);
 
 /*! \brief Call the OpenID Provider to obtain the UserInfo data for the token
  *
