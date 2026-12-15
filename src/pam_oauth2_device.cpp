@@ -317,6 +317,14 @@ get_userinfo(const Config &config,
 	    logger.log(pam_oauth2_log::log_level_t::DEBUG, "Userinfo token: %s", result.c_str());
         auto const data = json::parse(result);
 	auto const the_end = data.end();
+        if(data.find("error") != the_end)
+        {
+            std::string error{"(missing description)"};
+            if(data.find("error_description") != the_end)
+                error = data.at("error_description");
+            logger.log(pam_oauth2_log::log_level_t::ERR, "UserInfo error: %s", error.c_str());
+            throw ResponseError("Authentication failure");
+        }
 	if(data.find("sub") == the_end || data.find("name") == the_end)
 	    throw "userinfo lacks 'sub' or 'name'";
 	if(data.find(config.username_attribute) == the_end)
@@ -556,10 +564,10 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc, cons
 	if (is_authorized(config, logger, username_local, ui)) {
 	    logger.log(pam_oauth2_log::log_level_t::INFO, "%s is authorised", username_local);
 	    return PAM_SUCCESS;
-	}  else {
-        logger.log(pam_oauth2_log::log_level_t::INFO, "%s is unauthorised", username_local);
-        return PAM_MAXTRIES;
-    }
+	} else {
+            logger.log(pam_oauth2_log::log_level_t::INFO, "%s is unauthorised", username_local);
+            return PAM_MAXTRIES;
+        }
     }
     catch(BaseError const &e)
     {
@@ -572,11 +580,11 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc, cons
         logger.log(pam_oauth2_log::log_level_t::ERR, "%s", e.what());
         return PAM_SYSTEM_ERR;
     }
+    // plain string exceptions are thrown by UserInfo
     catch(char const *msg)
     {
-        logger.log(pam_oauth2_log::log_level_t::ERR, "Caught cannot-happen exception(this is very bad)");
-        logger.log(pam_oauth2_log::log_level_t::ERR, "%s", msg);
-        return PAM_SYSTEM_ERR;
+        logger.log(pam_oauth2_log::log_level_t::ERR, "Authentication error - maybe missing scopes: %s", msg);
+        return PAM_MAXTRIES;
     }
     return PAM_AUTH_ERR;
 }
