@@ -539,7 +539,6 @@ PAM_EXTERN int pam_sm_acct_mgmt(pam_handle_t *pamh, int flags, int argc, const c
 PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc, const char **argv)
 {
     const char *username_local;
-    std::string token;
     Config config;
     // Current default log level is INFO
     pam_oauth2_log logger(pamh, pam_oauth2_log::log_level_t::INFO);
@@ -559,7 +558,7 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc, cons
 	        config,
 	        logger);
         show_prompt(pamh, config.qr_error_correction_level, &device_auth_response);
-        poll_for_token(config, logger, device_auth_response);
+        auto token = poll_for_token(config, logger, device_auth_response);
         Userinfo ui{get_userinfo(config, logger, token)};
 	if (is_authorized(config, logger, username_local, ui)) {
 	    logger.log(pam_oauth2_log::log_level_t::INFO, "%s is authorised", username_local);

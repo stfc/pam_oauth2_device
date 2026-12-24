@@ -33,9 +33,8 @@ TEST(PamTest, Token)
 {
     Config config;
     pam_oauth2_log logger(nullptr, pam_oauth2_log::log_level_t::DEBUG);
-    std::string token;
     DeviceAuthResponse response = make_authorization_request(config, logger);
-    poll_for_token(config, logger, response);
+    auto token = poll_for_token(config, logger, response);
     EXPECT_EQ(token, ACCESS_TOKEN);
 }
 
@@ -44,10 +43,10 @@ TEST(PamTest, Userinfo)
     Config config;
     pam_oauth2_log logger(nullptr, pam_oauth2_log::log_level_t::DEBUG);
     Userinfo userinfo("YzQ4YWIzMzJhZjc5OWFkMzgwNmEwM2M5", "jdoe", "Joe Doe");
-    get_userinfo(config, logger, ACCESS_TOKEN);
-    EXPECT_EQ(userinfo.sub(), "YzQ4YWIzMzJhZjc5OWFkMzgwNmEwM2M5");
-    EXPECT_EQ(userinfo.username(), "jdoe");
-    EXPECT_EQ(userinfo.name(), "Joe Doe");
+    auto ui = get_userinfo(config, logger, ACCESS_TOKEN);
+    EXPECT_EQ(ui.sub(), "YzQ4YWIzMzJhZjc5OWFkMzgwNmEwM2M5");
+    EXPECT_EQ(ui.username(), "jdoe");
+    EXPECT_EQ(ui.name(), "Joe Doe");
 }
 
 } // namespace

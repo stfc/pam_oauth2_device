@@ -72,6 +72,7 @@ public:
  * \return response The response from the server to the request
  */
 
+[[nodiscard]]
 DeviceAuthResponse make_authorization_request(Config const &config,
                                 pam_oauth2_log &logger);
 
@@ -85,6 +86,7 @@ DeviceAuthResponse make_authorization_request(Config const &config,
  * \return the token
  */
 
+[[nodiscard]]
 std::string poll_for_token(Config const &config,
                            pam_oauth2_log& logger, DeviceAuthResponse const& device_auith_response);
 
@@ -94,6 +96,8 @@ std::string poll_for_token(Config const &config,
  * \param logger A logging instance
  * \param token The token obtained previously
  */
+
+[[nodiscard]]
 Userinfo get_userinfo(Config const &config,
                       pam_oauth2_log &logger,
                       std::string const &token);
