@@ -388,9 +388,14 @@ certificate is to use a browser to save it.
 
 ## Changelog
 
-A release corresponds to a *tag* in the repository.  Any releases that have not appeared yet should be construed as 
+A release corresponds to a *tag* in the repository.  The main branch should be the release candidate
+for any as-yet-untagged future releases.
 
-- v1.05 migrated build system to CMake and fixed installer
+- v1.05 migrated build system to CMake and fixed installer (#14)
+  - Refactoring (incl fix #9)
+  - LDAP fixes from #4 (case insensitive attr name, limit result attrs)
+  - Other fixes loglevel (#32), timeout (#30)
+  - Improved [RFC 8628](https://www.rfc-editor.org/rfc/rfc8628.txt) compliance
 - v1.04 fix for QR code from lahirujayathilake (from Escape chars to Unicode)
 - v1.03 support for segmented configuration files (as described above)
 - v1.00 (commit efd50f6376a65319a2834b957a2cf6bbe6b7aa2d) - first version for full scale DiRAC test
